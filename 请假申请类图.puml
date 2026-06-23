@@ -1,0 +1,441 @@
+@startuml 请假申请核心业务类图
+' ============================================================
+' 企业员工考勤与请假系统 — 请假申请核心业务类图
+' 版本: V1.0 | 日期: 2026-06-16
+' 技术栈: Spring Boot + MyBatis-Plus
+' ============================================================
+
+skinparam BackgroundColor #FEFEFE
+skinparam DefaultFontName Microsoft YaHei
+skinparam DefaultFontSize 12
+
+' 类样式
+skinparam ClassBackgroundColor #F5F5F5
+skinparam ClassBorderColor #616161
+skinparam ClassFontColor #212121
+
+' 颜色区分层级
+skinparam PackageBackgroundColor #FAFAFA
+skinparam PackageBorderColor #BDBDBD
+skinparam PackageFontStyle bold
+skinparam PackageFontSize 14
+
+skinparam ArrowColor #546E7A
+skinparam ArrowThickness 1.5
+
+skinparam NoteBackgroundColor #FFF9C4
+skinparam NoteBorderColor #F9A825
+
+hide circle
+hide empty members
+
+' ============================================================
+' 分层包
+' ============================================================
+
+package "表现层 (Controller)" #E3F2FD {
+    class LeaveController <<@RestController>> {
+        {field} - leaveService : LeaveService
+        {field} - approvalService : ApprovalService
+        --
+        {method} + submitLeave(LeaveSubmitDTO dto) : Result\<LeaveVO\>
+        {method} + getMyLeaves(LeaveQueryDTO dto) : Result\<Page\<LeaveVO\>\>
+        {method} + getLeaveDetail(Long id) : Result\<LeaveVO\>
+        {method} + withdrawLeave(Long id) : Result\<Void\>
+        {method} + getLeaveBalance(Long leaveTypeId) : Result\<LeaveBalanceVO\>
+    }
+}
+
+package "业务层 (Service)" #E8F5E9 {
+    class LeaveService <<@Service>> {
+        {field} - leaveMapper : LeaveMapper
+        {field} - leaveBalanceService : LeaveBalanceService
+        {field} - holidayService : HolidayService
+        {field} - notificationService : NotificationService
+        --
+        {method} + createLeaveApplication(LeaveSubmitDTO dto) : LeaveRequest
+        {method} + calculateLeaveDays(LocalDate start, LocalDate end) : BigDecimal
+        {method} + checkDateConflict(Long userId, LocalDate start, LocalDate end) : boolean
+        {method} + checkBalanceEnough(Long userId, Long typeId, BigDecimal days) : boolean
+        {method} + getLeaveById(Long id) : LeaveRequest
+        {method} + getLeaveList(LeaveQueryDTO dto) : Page\<LeaveRequest\>
+        {method} + withdrawLeave(Long id, Long userId) : void
+        {method} - generateRequestNo() : String
+        {method} - routeToApprover(Long userId) : Long
+    }
+
+    class ApprovalService <<@Service>> {
+        {field} - approvalMapper : ApprovalMapper
+        {field} - leaveMapper : LeaveMapper
+        {field} - leaveBalanceService : LeaveBalanceService
+        {field} - attendanceService : AttendanceService
+        {field} - notificationService : NotificationService
+        --
+        {method} + approve(ApprovalDTO dto, Long approverId) : void
+        {method} + reject(ApprovalDTO dto, Long approverId) : void
+        {method} + batchApprove(List\<ApprovalDTO\> list, Long approverId) : BatchResult
+        {method} + getPendingList(Long approverId) : List\<LeaveRequest\>
+        {method} + getApprovalHistory(Long requestId) : List\<ApprovalLog\>
+        {method} - deductBalance(Long userId, Long typeId, BigDecimal days) : void
+        {method} - syncAttendanceStatus(Long requestId) : void
+        {method} - sendApprovalNotification(LeaveRequest req, String action) : void
+    }
+
+    class LeaveBalanceService <<@Service>> {
+        {field} - leaveBalanceMapper : LeaveBalanceMapper
+        --
+        {method} + getBalance(Long userId, Long typeId, int year) : LeaveBalance
+        {method} + getBalanceList(Long userId, int year) : List\<LeaveBalance\>
+        {method} + deductDays(Long userId, Long typeId, BigDecimal days) : int
+        {method} + restoreDays(Long userId, Long typeId, BigDecimal days) : int
+        {method} + initYearlyBalance(Long userId, int year) : void
+    }
+
+    class HolidayService <<@Service>> {
+        {field} - holidayMapper : HolidayMapper
+        --
+        {method} + isHoliday(LocalDate date) : boolean
+        {method} + isWorkday(LocalDate date) : boolean
+        {method} + countWorkdaysBetween(LocalDate start, LocalDate end) : int
+    }
+
+    class NotificationService <<@Service>> {
+        {field} - notificationMapper : NotificationMapper
+        --
+        {method} + send(Long userId, String title, String content, String type) : void
+        {method} + sendApprovalRequest(Long approverId, LeaveRequest req) : void
+        {method} + sendApprovalResult(Long applicantId, LeaveRequest req, String action) : void
+    }
+}
+
+package "数据访问层 (Mapper)" #FFF3E0 {
+    interface LeaveMapper <<@Mapper>> {
+        {method} + insert(LeaveRequest entity) : int
+        {method} + selectById(Long id) : LeaveRequest
+        {method} + selectList(QueryWrapper\<LeaveRequest\> wrapper) : List\<LeaveRequest\>
+        {method} + selectPage(Page\<LeaveRequest\> page, QueryWrapper\<LeaveRequest\> wrapper) : Page\<LeaveRequest\>
+        {method} + updateById(LeaveRequest entity) : int
+        {method} + countConflict(Long userId, LocalDate start, LocalDate end) : int
+        {method} + selectByStatus(String status) : List\<LeaveRequest\>
+    }
+
+    interface ApprovalMapper <<@Mapper>> {
+        {method} + insert(ApprovalLog entity) : int
+        {method} + selectByRequestId(Long requestId) : List\<ApprovalLog\>
+        {method} + selectByApproverId(Long approverId) : List\<ApprovalLog\>
+        {method} + countByRequestId(Long requestId) : int
+    }
+
+    interface LeaveBalanceMapper <<@Mapper>> {
+        {method} + selectByUserTypeYear(Long userId, Long typeId, int year) : LeaveBalance
+        {method} + updateUsedDays(Long id, BigDecimal usedDays) : int
+        {method} + insert(LeaveBalance entity) : int
+    }
+
+    interface HolidayMapper <<@Mapper>> {
+        {method} + selectByDate(LocalDate date) : Holiday
+        {method} + selectByYearMonth(int year, int month) : List\<Holiday\>
+        {method} + insertBatch(List\<Holiday\> list) : int
+    }
+
+    interface NotificationMapper <<@Mapper>> {
+        {method} + insert(Notification entity) : int
+        {method} + selectByUserId(Long userId) : List\<Notification\>
+        {method} + updateReadStatus(Long id, boolean isRead) : int
+    }
+}
+
+package "实体层 (Entity)" #FCE4EC {
+
+    class User <<@Entity @TableName("users")>> {
+        - id : Long
+        - username : String
+        - passwordHash : String
+        - realName : String
+        - email : String
+        - phone : String
+        - employeeNo : String
+        - departmentId : Long
+        - roleId : Long
+        - managerId : Long
+        - status : Integer {1=在职,0=离职,2=冻结}
+        - hireDate : LocalDate
+        --
+        {method} + getManagerId() : Long
+        {method} + isActive() : boolean
+    }
+
+    class LeaveType <<@Entity @TableName("leave_types")>> {
+        - id : Long
+        - name : String
+        - defaultDays : BigDecimal
+        - isEnabled : Boolean
+        - allowOverdraft : Boolean
+        - requireAttachment : Boolean
+        - approvalLevel : Integer {1或2级}
+        --
+        {method} + isEnabled() : boolean
+        {method} + getDefaultDays() : BigDecimal
+    }
+
+    class LeaveBalance <<@Entity @TableName("leave_balances")>> {
+        - id : Long
+        - userId : Long
+        - leaveTypeId : Long
+        - year : Integer
+        - totalDays : BigDecimal
+        - usedDays : BigDecimal
+        --
+        {method} + getRemainingDays() : BigDecimal
+        {method} + hasEnough(BigDecimal needDays) : boolean
+        {method} + deduct(BigDecimal days) : void
+        {method} + restore(BigDecimal days) : void
+    }
+
+    class LeaveRequest <<@Entity @TableName("leave_requests")>> {
+        - id : Long
+        - requestNo : String {LV-YYYYMMDD-XXXX}
+        - userId : Long
+        - leaveTypeId : Long
+        - startDate : LocalDate
+        - endDate : LocalDate
+        - startPeriod : Integer {1=上午,2=下午}
+        - endPeriod : Integer {1=上午,2=下午}
+        - totalDays : BigDecimal
+        - reason : String {≤500字}
+        - attachmentUrl : String
+        - status : LeaveStatus {PENDING/APPROVED/REJECTED/WITHDRAWN}
+        - submittedAt : LocalDateTime
+        - withdrawnAt : LocalDateTime
+        --
+        {method} + isPending() : boolean
+        {method} + isWithdrawable() : boolean
+        {method} + approve(Long approverId, String comment) : ApprovalLog
+        {method} + reject(Long approverId, String comment) : ApprovalLog
+        {method} + withdraw() : void
+    }
+
+    enum LeaveStatus {
+        PENDING = "待审批"
+        APPROVED = "已通过"
+        REJECTED = "已驳回"
+        WITHDRAWN = "已撤回"
+    }
+
+    class ApprovalLog <<@Entity @TableName("approval_logs")>> {
+        - id : Long
+        - requestType : String {"leave"}
+        - requestId : Long
+        - approverId : Long
+        - approvalLevel : Integer {审批层级}
+        - action : ApprovalAction
+        - comment : String {≤300字}
+        - internalNote : String {内部备注}
+        - createdAt : LocalDateTime
+        --
+        {method} + isApproved() : boolean
+        {method} + isRejected() : boolean
+    }
+
+    enum ApprovalAction {
+        APPROVED = "通过"
+        REJECTED = "驳回"
+    }
+
+    class Holiday <<@Entity @TableName("holidays")>> {
+        - id : Long
+        - holidayDate : LocalDate
+        - holidayType : String {holiday/workday_swap}
+        - description : String
+        - year : Integer
+    }
+
+    class Notification <<@Entity @TableName("notifications")>> {
+        - id : Long
+        - userId : Long
+        - type : String
+        - title : String
+        - content : String
+        - isRead : Boolean
+        - readAt : LocalDateTime
+        - createdAt : LocalDateTime
+    }
+
+}
+
+package "DTO 数据传递对象" #ECEFF1 {
+    class LeaveSubmitDTO <<@Validated>> {
+        - leaveTypeId : Long @NotNull
+        - startDate : LocalDate @NotNull @FutureOrPresent
+        - endDate : LocalDate @NotNull
+        - startPeriod : Integer
+        - endPeriod : Integer
+        - reason : String @NotBlank @Size(max=500)
+        - attachment : MultipartFile
+    }
+
+    class ApprovalDTO <<@Validated>> {
+        - requestId : Long @NotNull
+        - action : String @NotBlank
+        - comment : String @Size(max=300)
+        - internalNote : String @Size(max=300)
+    }
+
+    class LeaveQueryDTO {
+        - status : String
+        - leaveTypeId : Long
+        - startDate : LocalDate
+        - endDate : LocalDate
+        - page : Integer = 1
+        - size : Integer = 10
+    }
+
+    class LeaveVO {
+        - id : Long
+        - requestNo : String
+        - userName : String
+        - departmentName : String
+        - leaveTypeName : String
+        - startDate : LocalDate
+        - endDate : LocalDate
+        - totalDays : BigDecimal
+        - reason : String
+        - status : String
+        - statusLabel : String
+        - approvalLogs : List\<ApprovalLogVO\>
+        - submittedAt : LocalDateTime
+    }
+
+    class LeaveBalanceVO {
+        - leaveTypeId : Long
+        - leaveTypeName : String
+        - totalDays : BigDecimal
+        - usedDays : BigDecimal
+        - remainingDays : BigDecimal
+    }
+
+    class ApprovalLogVO {
+        - approverName : String
+        - action : String
+        - actionLabel : String
+        - comment : String
+        - createdAt : LocalDateTime
+    }
+
+    class BatchResult {
+        - total : int
+        - success : int
+        - failed : int
+        - details : List\<String\>
+    }
+}
+
+' ============================================================
+' 关系连线
+' ============================================================
+
+' ---- Controller → Service (依赖) ----
+LeaveController   ..>  LeaveService       : <<use>>
+LeaveController   ..>  ApprovalService    : <<use>>
+
+' ---- Service → Service (依赖) ----
+ApprovalService   ..>  LeaveBalanceService : <<use>>
+ApprovalService   ..>  NotificationService : <<use>>
+LeaveService      ..>  LeaveBalanceService : <<use>>
+LeaveService      ..>  HolidayService      : <<use>>
+LeaveService      ..>  NotificationService : <<use>>
+
+' ---- Service → Mapper (依赖) ----
+LeaveService      ..>  LeaveMapper         : <<use>>
+LeaveService      ..>  HolidayMapper       : <<use>>
+ApprovalService   ..>  ApprovalMapper      : <<use>>
+ApprovalService   ..>  LeaveMapper         : <<use>>
+LeaveBalanceService ..> LeaveBalanceMapper  : <<use>>
+NotificationService ..> NotificationMapper  : <<use>>
+HolidayService    ..>  HolidayMapper       : <<use>>
+
+' ---- Service → Entity (操作) ----
+LeaveService      ..>  LeaveRequest        : <<create/update>>
+LeaveService      ..>  LeaveBalance        : <<query>>
+ApprovalService   ..>  ApprovalLog         : <<create>>
+ApprovalService   ..>  LeaveRequest        : <<update>>
+LeaveBalanceService ..> LeaveBalance       : <<update>>
+
+' ---- Mapper → Entity (映射) ----
+LeaveMapper       ..>  LeaveRequest        : <<ORM>>
+ApprovalMapper    ..>  ApprovalLog         : <<ORM>>
+LeaveBalanceMapper ..> LeaveBalance        : <<ORM>>
+HolidayMapper     ..>  Holiday             : <<ORM>>
+NotificationMapper ..> Notification        : <<ORM>>
+
+' ---- Controller → DTO (入参/出参) ----
+LeaveController   ..>  LeaveSubmitDTO      : <<input>>
+LeaveController   ..>  LeaveQueryDTO       : <<input>>
+LeaveController   ..>  LeaveVO             : <<output>>
+LeaveController   ..>  LeaveBalanceVO      : <<output>>
+LeaveController   ..>  ApprovalDTO         : <<input>>
+
+' ---- 实体间关联关系 ----
+LeaveRequest "N" --|> "1" User              : applicant →\nuser_id FK
+LeaveRequest "N" --|> "1" LeaveType         : leave_type_id FK
+LeaveRequest "1" --|> "N" ApprovalLog       : request_id FK
+LeaveRequest "1" --|> "0..1" Holiday        : 日期校验\n引用
+ApprovalLog  "N" --|> "1" User              : approver →\napprover_id FK
+LeaveBalance "N" --|> "1" User              : user_id FK
+LeaveBalance "N" --|> "1" LeaveType         : leave_type_id FK
+Notification "N" --|> "1" User              : user_id FK
+User         "1" --|> "0..1" User           : manager_id\n自引用
+
+' ---- 状态机关联 ----
+LeaveRequest "1" ..> "1" LeaveStatus        : status
+ApprovalLog  "1" ..> "1" ApprovalAction     : action
+
+' ============================================================
+' 注释说明
+' ============================================================
+
+note top of LeaveController
+    <b>请假申请 REST 接口</b>
+    POST   /api/leaves          — 提交请假申请
+    GET    /api/leaves           — 查询我的申请列表
+    GET    /api/leaves/{id}      — 查看申请详情
+    DELETE /api/leaves/{id}      — 撤回申请
+    GET    /api/leaves/balance  — 查询请假额度
+end note
+
+note top of ApprovalService
+    <b>审批核心逻辑</b>
+    1. 校验审批权限（直属上下级关系）
+    2. 更新申请状态（通过/驳回）
+    3. 若通过：扣减请假额度
+    4. 同步考勤记录状态
+    5. 发送通知给申请人
+    6. 记录审批日志
+end note
+
+note top of LeaveService
+    <b>请假核心逻辑</b>
+    1. 校验日期范围合法性
+    2. 计算请假天数（扣除周末和节假日）
+    3. 校验日期冲突（已有审批中/已通过申请）
+    4. 校验额度充足性
+    5. 生成申请单号 LV-YYYYMMDD-XXXX
+    6. 路由至直属经理
+    7. 发送审批请求通知
+end note
+
+note bottom of LeaveRequest
+    <b>状态流转规则</b>
+    ┌──────────┐  submit()  ┌──────────┐
+    │  (新建)   │ ─────────→ │ PENDING  │
+    └──────────┘            └────┬─────┘
+                                 │
+              ┌──────────────────┼──────────────────┐
+              │ approve()        │ reject()         │ withdraw()
+              ↓                  ↓                  ↓
+        ┌──────────┐      ┌──────────┐      ┌───────────┐
+        │ APPROVED │      │ REJECTED │      │ WITHDRAWN │
+        └──────────┘      └──────────┘      └───────────┘
+end note
+
+@enduml

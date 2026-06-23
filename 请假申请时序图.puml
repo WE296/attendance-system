@@ -1,0 +1,332 @@
+@startuml 员工提交请假申请时序图
+' ============================================================
+' 企业员工考勤与请假系统 — 请假申请时序图
+' 版本: V1.0 | 日期: 2026-06-16
+' 场景: 员工提交请假申请（成功路径 + 异常分支）
+' ============================================================
+
+skinparam BackgroundColor #FEFEFE
+skinparam DefaultFontName Microsoft YaHei
+skinparam DefaultFontSize 12
+
+skinparam ParticipantBackgroundColor #E3F2FD
+skinparam ParticipantBorderColor #1565C0
+skinparam ParticipantFontColor #0D47A1
+
+skinparam SequenceBoxBackgroundColor #F5F5F5
+skinparam SequenceBoxBorderColor #9E9E9E
+
+skinparam ArrowColor #546E7A
+skinparam ArrowThickness 1.5
+
+skinparam NoteBackgroundColor #FFF9C4
+skinparam NoteBorderColor #F9A825
+
+title <b>员工提交请假申请 — 时序图</b>\n成功路径 + 额度不足异常分支
+
+' ============================================================
+' 参与者定义
+' ============================================================
+
+actor "👤 员工" as Employee
+
+box "客户端 (Browser)" #E8F5E9
+    participant "请假申请页\nLeaveForm.vue" as UI
+    participant "Pinia Store\nleaveStore" as Store
+    participant "Axios\nHTTP Client" as Axios
+end box
+
+box "网关层" #FFF3E0
+    participant "Nginx\n:443 → :8080" as Nginx
+end box
+
+box "后端服务 (Spring Boot)" #E3F2FD
+    participant "JWT Filter\nAuthFilter" as JWT
+    participant "LeaveController\n/api/leaves" as Controller
+    participant "LeaveService\n业务逻辑" as LeaveSvc
+    participant "HolidayService\n节假日服务" as HolidaySvc
+    participant "LeaveBalanceService\n额度服务" as BalSvc
+    participant "ApprovalService\n审批路由" as ApprovalSvc
+    participant "NotificationService\n通知服务" as NotifySvc
+end box
+
+box "数据层" #FCE4EC
+    database "MySQL\n(主库)" as DB
+end box
+
+' ============================================================
+' 主流程：成功提交
+' ============================================================
+
+== 📝 第一阶段：表单填写与前端校验 ==
+
+Employee -> UI : 选择请假类型（年假）\n选择日期范围\n填写事由
+activate UI
+
+UI -> UI : 前端表单校验\n• 日期合法性\n• 事由字数 ≤ 500\n• 必填项检查
+
+UI -> Store : fetchBalance(leaveTypeId)
+activate Store
+Store -> Axios : GET /api/leaves/balance?typeId=1\nAuthorization: Bearer <JWT>
+activate Axios
+
+Axios -> Nginx : HTTPS 请求
+Nginx -> JWT : proxy_pass
+activate JWT
+JWT -> JWT : 验证 Token 签名与有效期\n解析用户信息到 SecurityContext
+JWT -> Controller : GET /api/leaves/balance
+activate Controller
+Controller -> BalSvc : getBalanceList(userId, year)
+activate BalSvc
+BalSvc -> DB : SELECT * FROM leave_balances\nWHERE user_id=? AND year=?
+activate DB
+DB --> BalSvc : [ {typeId:1, total:5, used:1.5}, ... ]
+deactivate DB
+BalSvc --> Controller : List<LeaveBalance>
+deactivate BalSvc
+Controller --> JWT : Result<LeaveBalanceVO>
+deactivate Controller
+JWT --> Nginx : JSON Response
+deactivate JWT
+Nginx --> Axios : JSON Response
+Axios --> Store : balance data
+deactivate Axios
+Store --> UI : 年假剩余 3.5 天
+deactivate Store
+
+UI -> UI : 展示剩余额度\n"年假：总额 5 天，已用 1.5 天，剩余 3.5 天"
+
+== 📝 第二阶段：提交申请 ==
+
+Employee -> UI : 点击「提交」按钮
+UI -> UI : 按钮变为 Loading 态\n防止重复提交
+
+UI -> Store : submitLeave(formData)
+activate Store
+Store -> Axios : POST /api/leaves\nAuthorization: Bearer <JWT>\nBody: { leaveTypeId, startDate,\n  endDate, startPeriod,\n  endPeriod, reason }
+activate Axios
+
+Axios -> Nginx : HTTPS POST /api/leaves
+Nginx -> JWT : proxy_pass
+activate JWT
+
+JWT -> JWT : 验证 Token\n解析 userId=1001, role=employee
+JWT -> Controller : POST /api/leaves\n@RequestBody LeaveSubmitDTO
+activate Controller
+
+Controller -> Controller : @Valid 参数校验\n• leaveTypeId 非空\n• startDate ≥ 今天\n• reason 1~500 字
+
+Controller -> LeaveSvc : createLeaveApplication(dto, userId)
+activate LeaveSvc
+
+' ---- 2.1 日期校验 ----
+LeaveSvc -> LeaveSvc : 校验日期合法性\nendDate ≥ startDate
+
+' ---- 2.2 计算请假天数 ----
+LeaveSvc -> HolidaySvc : countWorkdaysBetween(start, end)
+activate HolidaySvc
+HolidaySvc -> DB : SELECT * FROM holidays\nWHERE holiday_date BETWEEN ? AND ?
+activate DB
+DB --> HolidaySvc : [ 2026-06-22 端午节 ]
+deactivate DB
+HolidaySvc --> LeaveSvc : workdays = 4（扣除 1 天周末 + 1 天端午）
+deactivate HolidaySvc
+
+LeaveSvc -> LeaveSvc : 结合 startPeriod/endPeriod\n计算半天逻辑\ntotalDays = 4.0 天
+
+' ---- 2.3 日期冲突检测 ----
+LeaveSvc -> DB : SELECT COUNT(*) FROM leave_requests\nWHERE user_id=? AND status IN ('pending','approved')\nAND date_range OVERLAPS (?, ?)
+activate DB
+DB --> LeaveSvc : count = 0（无冲突）
+deactivate DB
+
+' ---- 2.4 额度校验 ----
+LeaveSvc -> BalSvc : checkBalanceEnough(userId, typeId, 4.0)
+activate BalSvc
+BalSvc -> DB : SELECT * FROM leave_balances\nWHERE user_id=? AND leave_type_id=? AND year=2026
+activate DB
+DB --> BalSvc : { totalDays:5.0, usedDays:1.5 }
+deactivate DB
+BalSvc -> BalSvc : remaining = 5.0 - 1.5 = 3.5\n3.5 < 4.0 → 额度不足！
+BalSvc --> LeaveSvc : ❌ false（额度不足）
+deactivate BalSvc
+
+' ---- 异常分支：额度不足 ----
+LeaveSvc --> Controller : throw BusinessException\n("年假剩余仅 3.5 天，本次申请 4.0 天，\n额度不足，请修改日期或选择其他请假类型")
+deactivate LeaveSvc
+
+Controller --> JWT : Result(400, "额度不足...")
+deactivate Controller
+JWT --> Nginx : 400 Bad Request
+deactivate JWT
+Nginx --> Axios : 400
+Axios --> Store : { code:400, message:"年假剩余仅3.5天..." }
+deactivate Axios
+Store --> UI : error message
+deactivate Store
+
+UI -> UI : 停止 Loading\n显示错误提示（红色 Toast）\n"年假剩余仅 3.5 天，本次申请 4.0 天"\n标红日期字段
+
+Employee -> UI : 修改日期范围\n改为 6.19 ~ 6.20（2 天）
+UI -> UI : 重新计算：totalDays = 2.0 天
+
+Employee -> UI : 再次点击「提交」
+
+' ---- 重新提交流程（日期校验+冲突检测省略） ----
+UI -> Store : submitLeave(修改后的 formData)
+activate Store
+Store -> Axios : POST /api/leaves\n（新日期范围）
+activate Axios
+Axios -> Nginx -> JWT : POST /api/leaves
+activate JWT
+JWT -> Controller : LeaveSubmitDTO（2天）
+activate Controller
+Controller -> LeaveSvc : createLeaveApplication(dto, userId)
+activate LeaveSvc
+
+' 日期校验通过
+LeaveSvc -> HolidaySvc : countWorkdaysBetween(6.19, 6.20)
+activate HolidaySvc
+HolidaySvc -> DB : 查询节假日（无）
+activate DB
+DB --> HolidaySvc : [空]
+deactivate DB
+HolidaySvc --> LeaveSvc : workdays = 2
+deactivate HolidaySvc
+LeaveSvc -> LeaveSvc : totalDays = 2.0 天
+
+' 冲突检测
+LeaveSvc -> DB : 冲突检测（无）
+activate DB
+DB --> LeaveSvc : count = 0
+deactivate DB
+
+' 额度校验
+LeaveSvc -> BalSvc : checkBalanceEnough(1001, 1, 2.0)
+activate BalSvc
+BalSvc -> DB : 查询额度
+activate DB
+DB --> BalSvc : { total:5.0, used:1.5 }
+deactivate DB
+BalSvc -> BalSvc : remaining = 3.5 ≥ 2.0 ✅
+BalSvc --> LeaveSvc : true
+deactivate BalSvc
+
+' ---- 2.5 生成申请单号 ----
+LeaveSvc -> LeaveSvc : generateRequestNo()\n"LV-20260616-0042"
+
+' ---- 2.6 确定审批人 ----
+LeaveSvc -> ApprovalSvc : routeToApprover(userId)
+activate ApprovalSvc
+ApprovalSvc -> DB : SELECT manager_id FROM users WHERE id=1001
+activate DB
+DB --> ApprovalSvc : manager_id = 2001
+deactivate DB
+ApprovalSvc --> LeaveSvc : approverId = 2001（王经理）
+deactivate ApprovalSvc
+
+' ---- 2.7 持久化申请 ----
+LeaveSvc -> DB : INSERT INTO leave_requests\n(request_no, user_id, leave_type_id,\nstart_date, end_date, total_days,\nreason, status, submitted_at)\nVALUES ('LV-20260616-0042', 1001, 1,\n'2026-06-19','2026-06-20',2.0,\n'个人事务','pending', NOW())
+activate DB
+DB --> LeaveSvc : insert ok, id=1042
+deactivate DB
+
+' ---- 2.8 发送通知 ----
+LeaveSvc -> NotifySvc : sendApprovalRequest(approverId=2001,\nrequestId=1042)
+activate NotifySvc
+NotifySvc -> DB : INSERT INTO notifications\n(user_id, type, title, content)\nVALUES (2001, 'approval_request',\n'张三提交了年假申请',\n'2026-06-19 ~ 2026-06-20，共2.0天')
+activate DB
+DB --> NotifySvc : insert ok
+deactivate DB
+NotifySvc --> LeaveSvc : 通知已发送
+deactivate NotifySvc
+
+' ---- 返回结果 ----
+LeaveSvc --> Controller : LeaveRequest(id=1042)
+deactivate LeaveSvc
+
+Controller -> Controller : 转换为 LeaveVO\n含状态中文标签
+
+Controller --> JWT : Result<LeaveVO>
+deactivate Controller
+JWT --> Nginx : 200 OK
+deactivate JWT
+Nginx --> Axios : JSON Response
+deactivate Axios
+
+Axios --> Store : { code:200, data: { id:1042,\nrequestNo:"LV-20260616-0042",\nstatus:"pending", ... } }
+deactivate Store
+
+Store -> Store : 更新 leaveList\n将新申请插入列表顶部
+
+Store --> UI : 返回成功
+deactivate Store
+
+UI -> UI : 停止 Loading\n显示绿色 Toast ✅\n"申请提交成功！"\n单号：LV-20260616-0042
+
+UI -> UI : 跳转到「我的申请」列表页\n新申请出现在第一条，状态「待审批」
+
+note right of Employee
+    <b>✅ 提交成功</b>
+    员工可以在「我的申请」页面
+    随时查看审批进度
+    审批人王经理会收到
+    站内通知和邮件提醒
+end note
+
+' ============================================================
+' 替代流程注释汇总
+' ============================================================
+
+note over UI, DB
+    <b>📋 备选流程一览</b>
+
+    <b>A1 · 前端校验失败</b>
+    日期不合法/事由为空 → 表单标红提示，阻止提交，不发起 HTTP 请求
+
+    <b>A2 · 额度不足（图中已展示）</b>
+    BalSvc.checkBalanceEnough() → false
+    → LeaveService 抛出 BusinessException(400, "XX类型剩余仅X天，本次申请Y天")
+    → 前端展示错误 Toast，标红日期字段，等待用户修改
+
+    <b>A3 · 日期冲突</b>
+    LeaveService.checkDateConflict() → true
+    → 抛出 BusinessException(409, "X月X日~X月X日已有申请（单号XXX）")
+    → 前端展示冲突提醒，列出冲突的申请单号
+
+    <b>A4 · 无法确定审批人</b>
+    ApprovalService.routeToApprover() → userId 无 manager
+    → 抛出 BusinessException(500, "无法确定审批人，请联系管理员")
+    → 前端提示联系管理员
+
+    <b>A5 · 附件上传失败</b>
+    附件格式/大小不符合 → 前端校验阻止
+    上传 OSS 失败 → 前端重试或提示
+
+    <b>A6 · Token 过期</b>
+    JWT Filter → Token 过期 → 返回 401
+    → 前端拦截器捕获 401 → 弹出重新登录
+end note
+
+' ============================================================
+' 数据库操作汇总
+' ============================================================
+
+note over DB
+    <b>🗄️ 本次请求数据库操作</b>
+
+    <b>SELECT</b> × 3:
+    · leave_balances（查询额度）
+    · holidays（查询节假日）
+    · leave_requests（冲突检测）
+    · users（查询直属经理）
+
+    <b>INSERT</b> × 2:
+    · leave_requests（申请主记录）
+    · notifications（审批通知）
+
+    <b>事务边界</b>：整个 createLeaveApplication()
+    在 @Transactional 中，任一步失败则全部回滚
+end note
+
+@enduml

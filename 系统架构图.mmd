@@ -1,0 +1,218 @@
+graph TB
+    %% ============================================================
+    %% 企业员工考勤与请假系统 — 前后端分离架构图（Mermaid）
+    %% 版本: V1.0 | 日期: 2026-06-16
+    %% 技术栈: Vue 3 + Spring Boot + MySQL + Nginx
+    %% ============================================================
+
+    %% ----- 用户层 -----
+    USER["🖥️ 用户浏览器<br/><i>Chrome / Edge / Firefox</i>"]
+    style USER fill:#eceff1,stroke:#546e7a,color:#263238,stroke-width:2px
+
+    %% ----- Nginx 反向代理 -----
+    subgraph PROXY["🔀 Nginx 反向代理层"]
+        NGINX["Nginx :80 / :443<br/>────────────────<br/>• 静态资源服务<br/>• HTTPS 终结<br/>• 反向代理 /api → 后端<br/>• 负载均衡<br/>• Gzip 压缩<br/>• 限流防护"]
+    end
+    style PROXY fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    style NGINX fill:#ffe0b2,stroke:#ff9800,color:#bf360c
+
+    %% ----- 前端层 -----
+    subgraph FRONTEND["🎨 前端展示层（Vue 3）"]
+        direction TB
+
+        subgraph VUE_APP["Vue 3 应用（SPA）"]
+            direction TB
+            ROUTER["Vue Router<br/><i>路由管理</i>"]
+            STORE["Pinia Store<br/><i>状态管理</i>"]
+            COMPONENTS["组件层"]
+            API_CLIENT["Axios<br/><i>HTTP 客户端</i>"]
+        end
+
+        subgraph VUE_PAGES["核心页面组件"]
+            direction LR
+            PAGE1["📋 请假/出差申请"]
+            PAGE2["📅 考勤日历"]
+            PAGE3["✅ 审批管理"]
+            PAGE4["📊 团队报表"]
+            PAGE5["⚙️ 系统管理"]
+        end
+
+        subgraph VUE_COMMON["公共组件"]
+            direction LR
+            C1["日期选择器"]
+            C2["状态标签"]
+            C3["附件上传"]
+            C4["弹窗确认"]
+            C5["数据表格"]
+        end
+    end
+    style FRONTEND fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
+    style VUE_APP fill:#c8e6c9,stroke:#43a047,color:#1b5e20
+    style VUE_PAGES fill:#a5d6a7,stroke:#66bb6a,color:#1b5e20
+    style VUE_COMMON fill:#a5d6a7,stroke:#66bb6a,color:#1b5e20
+    style ROUTER fill:#e8f5e9,stroke:#81c784,color:#2e7d32
+    style STORE fill:#e8f5e9,stroke:#81c784,color:#2e7d32
+    style COMPONENTS fill:#e8f5e9,stroke:#81c784,color:#2e7d32
+    style API_CLIENT fill:#e8f5e9,stroke:#81c784,color:#2e7d32
+
+    %% ----- 后端层 -----
+    subgraph BACKEND["⚙️ 后端服务层（Spring Boot）"]
+        direction TB
+
+        subgraph CONTROLLER["Controller 控制层"]
+            direction LR
+            C_AUTH["AuthController<br/><i>认证接口</i>"]
+            C_LEAVE["LeaveController<br/><i>请假接口</i>"]
+            C_TRIP["TripController<br/><i>出差接口</i>"]
+            C_ATT["AttendController<br/><i>考勤接口</i>"]
+            C_APPROVE["ApprovalController<br/><i>审批接口</i>"]
+            C_REPORT["ReportController<br/><i>报表接口</i>"]
+            C_ADMIN["AdminController<br/><i>管理接口</i>"]
+        end
+
+        subgraph MIDDLEWARE["中间件 / 横切关注点"]
+            direction LR
+            MW1["JWT 认证过滤器"]
+            MW2["RBAC 权限拦截器"]
+            MW3["全局异常处理器"]
+            MW4["操作审计 AOP"]
+            MW5["请求日志拦截器"]
+        end
+
+        subgraph SERVICE["Service 业务层"]
+            direction LR
+            S_AUTH["认证服务"]
+            S_LEAVE["请假服务"]
+            S_TRIP["出差服务"]
+            S_ATT["考勤服务"]
+            S_APPROVE["审批服务"]
+            S_REPORT["报表服务"]
+            S_NOTIFY["通知服务"]
+        end
+
+        subgraph TASK["定时任务层"]
+            direction LR
+            T1["日考勤生成<br/><i>每日 00:05</i>"]
+            T2["月报生成<br/><i>每月1日 01:00</i>"]
+            T3["年报生成<br/><i>每年1/1 02:00</i>"]
+            T4["异常检测<br/><i>每日 19:00</i>"]
+        end
+
+        subgraph DAO["DAO 数据访问层（MyBatis-Plus / JPA）"]
+            direction LR
+            D1["UserMapper"]
+            D2["LeaveMapper"]
+            D3["TripMapper"]
+            D4["AttendMapper"]
+            D5["ApprovalMapper"]
+            D6["ReportMapper"]
+        end
+    end
+    style BACKEND fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    style CONTROLLER fill:#bbdefb,stroke:#1e88e5,color:#0d47a1
+    style MIDDLEWARE fill:#fff9c4,stroke:#f9a825,color:#f57f17
+    style SERVICE fill:#c8e6c9,stroke:#43a047,color:#1b5e20
+    style TASK fill:#e1bee7,stroke:#8e24aa,color:#6a1b9a
+    style DAO fill:#ffccbc,stroke:#ff5722,color:#bf360c
+
+    %% ----- 数据层 -----
+    subgraph DATABASE["🗄️ 数据存储层"]
+        direction LR
+
+        subgraph MYSQL["MySQL 8.0+ （主库）"]
+            direction TB
+            DB1["users 用户表"]
+            DB2["leave_requests 请假表"]
+            DB3["business_trips 出差表"]
+            DB4["attendance_records 考勤表"]
+            DB5["approval_logs 审批表"]
+            DB6["attendance_stats 统计表"]
+            DB7["其他配置表<br/><i>leave_types / holidays / ...</i>"]
+        end
+
+        REDIS[("Redis<br/><i>缓存 / Session</i>")]
+        FILES["📁 文件存储<br/><i>附件 / 报表导出</i>"]
+    end
+    style DATABASE fill:#fce4ec,stroke:#c62828,color:#b71c1c
+    style MYSQL fill:#ffcdd2,stroke:#e53935,color:#b71c1c
+    style DB1 fill:#ffebee,stroke:#ef9a9a,color:#c62828
+    style DB2 fill:#ffebee,stroke:#ef9a9a,color:#c62828
+    style DB3 fill:#ffebee,stroke:#ef9a9a,color:#c62828
+    style DB4 fill:#ffebee,stroke:#ef9a9a,color:#c62828
+    style DB5 fill:#ffebee,stroke:#ef9a9a,color:#c62828
+    style DB6 fill:#ffebee,stroke:#ef9a9a,color:#c62828
+    style DB7 fill:#ffebee,stroke:#ef9a9a,color:#c62828
+    style REDIS fill:#ffccbc,stroke:#ff5722,color:#bf360c
+    style FILES fill:#ffe0b2,stroke:#ff9800,color:#e65100
+
+    %% ============================================================
+    %% 交互连线
+    %% ============================================================
+
+    %% 用户 → Nginx
+    USER -->|"HTTPS :443"| NGINX
+
+    %% Nginx → 前端（静态资源）
+    NGINX -->|"返回静态资源<br/>HTML / JS / CSS"| USER
+
+    %% Nginx → 后端（API反向代理）
+    NGINX -->|"反向代理<br/>/api/* → :8080"| CONTROLLER
+
+    %% Vue 内部流
+    API_CLIENT -.->|"HTTP Request<br/>JWT in Header"| NGINX
+    COMPONENTS --> API_CLIENT
+    VUE_PAGES --> COMPONENTS
+    ROUTER --> VUE_PAGES
+    STORE --> API_CLIENT
+
+    %% 后端内部流
+    CONTROLLER --> MIDDLEWARE
+    MIDDLEWARE --> SERVICE
+    SERVICE --> DAO
+    TASK --> SERVICE
+    TASK --> DAO
+
+    %% DAO → MySQL
+    DAO -->|"JDBC / 连接池<br/>HikariCP"| MYSQL
+
+    %% DAO → Redis
+    DAO -.->|"读写缓存<br/>Session / Token"| REDIS
+    SERVICE -.->|"缓存查询"| REDIS
+
+    %% Service → 文件存储
+    SERVICE -->|"存储附件<br/>生成导出文件"| FILES
+
+    %% ============================================================
+    %% 数据流标注
+    %% ============================================================
+
+    %% 请求流
+    REQUEST_FLOW["📥 请求链路<br/>────────────────<br/>Browser → Nginx(:443)<br/>→ Vue SPA 加载<br/>→ Axios /api/*<br/>→ Nginx proxy_pass :8080<br/>→ Controller → Middleware<br/>→ Service → DAO<br/>→ MySQL"]
+    style REQUEST_FLOW fill:#e8eaf6,stroke:#3949ab,color:#1a237e
+
+    %% 响应流
+    RESPONSE_FLOW["📤 响应链路<br/>────────────────<br/>MySQL → DAO → Service<br/>→ Controller → JSON<br/>→ Nginx → Axios<br/>→ Pinia → 组件渲染"]
+    style RESPONSE_FLOW fill:#e8eaf6,stroke:#3949ab,color:#1a237e
+
+    NGINX -..- REQUEST_FLOW
+    NGINX -..- RESPONSE_FLOW
+
+
+    %% ============================================================
+    %% 外部服务
+    %% ============================================================
+
+    subgraph EXTERNAL["🌐 外部集成（可选）"]
+        direction LR
+        EMAIL["📧 SMTP 邮件服务<br/><i>通知邮件发送</i>"]
+        LDAP["🏢 LDAP / AD<br/><i>统一认证（V2.0）</i>"]
+        DEVICE["🖨️ 考勤设备<br/><i>指纹/人脸机（V2.0）</i>"]
+    end
+    style EXTERNAL fill:#f3e5f5,stroke:#7b1fa2,color:#4a148c
+    style EMAIL fill:#e1bee7,stroke:#ab47bc,color:#6a1b9a
+    style LDAP fill:#e1bee7,stroke:#ab47bc,color:#6a1b9a
+    style DEVICE fill:#e1bee7,stroke:#ab47bc,color:#6a1b9a
+
+    SERVICE -.->|"SMTP"| EMAIL
+    SERVICE -.->|"LDAP SDK（预留）"| LDAP
+    TASK -.->|"HTTP/MQTT（预留）"| DEVICE

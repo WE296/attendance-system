@@ -1,0 +1,188 @@
+graph TB
+    %% ============================================================
+    %% 企业员工考勤与请假系统 — 功能结构图（Mermaid）
+    %% 版本: V1.0 | 日期: 2026-06-16
+    %% 渲染方式: 在支持 Mermaid 的编辑器中预览（VS Code + Mermaid 插件）
+    %% ============================================================
+
+    %% ----- 顶层系统 -----
+    ROOT["🏢 企业员工考勤与请假系统"]
+    style ROOT fill:#1a237e,stroke:#0d47a1,color:#fff,stroke-width:3px
+
+    %% ----- 三大子系统 -----
+    ROOT --- EMP["👤 员工端<br/><i>Employee</i>"]
+    ROOT --- MGR["👔 经理端<br/><i>Manager</i>"]
+    ROOT --- SYS["⚙️ 系统后台<br/><i>Backend</i>"]
+
+    style EMP fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20,stroke-width:2px
+    style MGR fill:#e3f2fd,stroke:#1565c0,color:#0d47a1,stroke-width:2px
+    style SYS fill:#fce4ec,stroke:#c62828,color:#b71c1c,stroke-width:2px
+
+    %% ============================================================
+    %% 员工端
+    %% ============================================================
+
+    EMP --- EMP_MOD1["📋 申请管理"]
+    EMP --- EMP_MOD2["📅 考勤查询"]
+    EMP --- EMP_MOD3["🔐 个人中心"]
+
+    style EMP_MOD1 fill:#c8e6c9,stroke:#388e3c,color:#1b5e20
+    style EMP_MOD2 fill:#c8e6c9,stroke:#388e3c,color:#1b5e20
+    style EMP_MOD3 fill:#c8e6c9,stroke:#388e3c,color:#1b5e20
+
+    %% 申请管理
+    EMP_MOD1 --- EMP_01["提交请假申请"]
+    EMP_MOD1 --- EMP_02["提交出差申请"]
+    EMP_MOD1 --- EMP_03["查看审批状态"]
+    EMP_MOD1 --- EMP_04["撤回 / 修改申请"]
+    EMP_MOD1 --- EMP_05["查询请假额度"]
+
+    style EMP_01 fill:#e8f5e9,stroke:#66bb6a,color:#2e7d32
+    style EMP_02 fill:#e8f5e9,stroke:#66bb6a,color:#2e7d32
+    style EMP_03 fill:#e8f5e9,stroke:#66bb6a,color:#2e7d32
+    style EMP_04 fill:#e8f5e9,stroke:#66bb6a,color:#2e7d32
+    style EMP_05 fill:#e8f5e9,stroke:#66bb6a,color:#2e7d32
+
+    %% 考勤查询
+    EMP_MOD2 --- EMP_06["考勤日历视图"]
+    EMP_MOD2 --- EMP_07["日考勤详情"]
+    EMP_MOD2 --- EMP_08["月度考勤汇总"]
+
+    style EMP_06 fill:#e8f5e9,stroke:#66bb6a,color:#2e7d32
+    style EMP_07 fill:#e8f5e9,stroke:#66bb6a,color:#2e7d32
+    style EMP_08 fill:#e8f5e9,stroke:#66bb6a,color:#2e7d32
+
+    %% 个人中心
+    EMP_MOD3 --- EMP_09["登录 / 退出"]
+    EMP_MOD3 --- EMP_10["修改密码"]
+    EMP_MOD3 --- EMP_11["消息通知中心"]
+
+    style EMP_09 fill:#e8f5e9,stroke:#66bb6a,color:#2e7d32
+    style EMP_10 fill:#e8f5e9,stroke:#66bb6a,color:#2e7d32
+    style EMP_11 fill:#e8f5e9,stroke:#66bb6a,color:#2e7d32
+
+    %% ============================================================
+    %% 经理端
+    %% ============================================================
+
+    MGR --- MGR_MOD1["✅ 审批管理"]
+    MGR --- MGR_MOD2["📊 团队考勤"]
+
+    style MGR_MOD1 fill:#bbdefb,stroke:#1976d2,color:#0d47a1
+    style MGR_MOD2 fill:#bbdefb,stroke:#1976d2,color:#0d47a1
+
+    %% 审批管理
+    MGR_MOD1 --- MGR_01["待审批列表"]
+    MGR_MOD1 --- MGR_02["审批通过 / 驳回"]
+    MGR_MOD1 --- MGR_03["批量审批"]
+    MGR_MOD1 --- MGR_04["内部备注"]
+
+    style MGR_01 fill:#e3f2fd,stroke:#42a5f5,color:#1565c0
+    style MGR_02 fill:#e3f2fd,stroke:#42a5f5,color:#1565c0
+    style MGR_03 fill:#e3f2fd,stroke:#42a5f5,color:#1565c0
+    style MGR_04 fill:#e3f2fd,stroke:#42a5f5,color:#1565c0
+
+    %% 团队考勤
+    MGR_MOD2 --- MGR_05["团队日视图"]
+    MGR_MOD2 --- MGR_06["团队月视图"]
+    MGR_MOD2 --- MGR_07["员工考勤穿透查看"]
+    MGR_MOD2 --- MGR_08["报表导出 Excel"]
+
+    style MGR_05 fill:#e3f2fd,stroke:#42a5f5,color:#1565c0
+    style MGR_06 fill:#e3f2fd,stroke:#42a5f5,color:#1565c0
+    style MGR_07 fill:#e3f2fd,stroke:#42a5f5,color:#1565c0
+    style MGR_08 fill:#e3f2fd,stroke:#42a5f5,color:#1565c0
+
+    %% ============================================================
+    %% 系统后台
+    %% ============================================================
+
+    SYS --- SYS_MOD1["👥 用户与权限"]
+    SYS --- SYS_MOD2["📐 系统配置"]
+    SYS --- SYS_MOD3["📈 报表中心"]
+    SYS --- SYS_MOD4["🕐 定时任务"]
+    SYS --- SYS_MOD5["⚠️ 异常管理"]
+    SYS --- SYS_MOD6["📝 审计合规"]
+
+    style SYS_MOD1 fill:#f8bbd0,stroke:#d81b60,color:#880e4f
+    style SYS_MOD2 fill:#f8bbd0,stroke:#d81b60,color:#880e4f
+    style SYS_MOD3 fill:#f8bbd0,stroke:#d81b60,color:#880e4f
+    style SYS_MOD4 fill:#f8bbd0,stroke:#d81b60,color:#880e4f
+    style SYS_MOD5 fill:#f8bbd0,stroke:#d81b60,color:#880e4f
+    style SYS_MOD6 fill:#f8bbd0,stroke:#d81b60,color:#880e4f
+
+    %% 用户与权限
+    SYS_MOD1 --- SYS_01["员工信息管理<br/>（增删改查 / 禁用 / 分配角色）"]
+    SYS_MOD1 --- SYS_02["角色与权限管理<br/>（RBAC）"]
+
+    style SYS_01 fill:#fce4ec,stroke:#e91e63,color:#ad1457
+    style SYS_02 fill:#fce4ec,stroke:#e91e63,color:#ad1457
+
+    %% 系统配置
+    SYS_MOD2 --- SYS_03["请假类型与额度配置"]
+    SYS_MOD2 --- SYS_04["节假日与工作日配置"]
+    SYS_MOD2 --- SYS_05["系统参数配置<br/>（上下班时间 / 锁定策略）"]
+
+    style SYS_03 fill:#fce4ec,stroke:#e91e63,color:#ad1457
+    style SYS_04 fill:#fce4ec,stroke:#e91e63,color:#ad1457
+    style SYS_05 fill:#fce4ec,stroke:#e91e63,color:#ad1457
+
+    %% 报表中心
+    SYS_MOD3 --- SYS_06["公司月度考勤报表"]
+    SYS_MOD3 --- SYS_07["公司年度考勤报表"]
+    SYS_MOD3 --- SYS_08["报表导出<br/>（Excel / PDF）"]
+
+    style SYS_06 fill:#fce4ec,stroke:#e91e63,color:#ad1457
+    style SYS_07 fill:#fce4ec,stroke:#e91e63,color:#ad1457
+    style SYS_08 fill:#fce4ec,stroke:#e91e63,color:#ad1457
+
+    %% 定时任务
+    SYS_MOD4 --- SYS_09["自动生成日考勤记录<br/>（模拟打卡 09:00 / 18:00）"]
+    SYS_MOD4 --- SYS_10["生成月度统计报表<br/>（每月 1 日 01:00）"]
+    SYS_MOD4 --- SYS_11["生成年度统计报表<br/>（每年 1 月 1 日 02:00）"]
+    SYS_MOD4 --- SYS_12["考勤异常检测与通知<br/>（每日 19:00）"]
+
+    style SYS_09 fill:#fce4ec,stroke:#e91e63,color:#ad1457
+    style SYS_10 fill:#fce4ec,stroke:#e91e63,color:#ad1457
+    style SYS_11 fill:#fce4ec,stroke:#e91e63,color:#ad1457
+    style SYS_12 fill:#fce4ec,stroke:#e91e63,color:#ad1457
+
+    %% 异常管理
+    SYS_MOD5 --- SYS_13["异常记录列表<br/>（缺勤 / 连续缺勤 ≥ 3天 / 月迟到 ≥ 5次）"]
+    SYS_MOD5 --- SYS_14["异常处理操作<br/>（确认 / 忽略）"]
+    SYS_MOD5 --- SYS_15["异常通知发送<br/>（站内消息 + 邮件）"]
+
+    style SYS_13 fill:#fce4ec,stroke:#e91e63,color:#ad1457
+    style SYS_14 fill:#fce4ec,stroke:#e91e63,color:#ad1457
+    style SYS_15 fill:#fce4ec,stroke:#e91e63,color:#ad1457
+
+    %% 审计合规
+    SYS_MOD6 --- SYS_16["审计日志查询<br/>（按操作人 / 类型 / 时间 / IP）"]
+    SYS_MOD6 --- SYS_17["日志保留 ≥ 6 个月"]
+
+    style SYS_16 fill:#fce4ec,stroke:#e91e63,color:#ad1457
+    style SYS_17 fill:#fce4ec,stroke:#e91e63,color:#ad1457
+
+    %% ============================================================
+    %% 跨端共用模块标注（虚线连接）
+    %% ============================================================
+
+    EMP_MOD2 -.->|共用| MGR_MOD2
+    MGR_MOD2 -.->|数据来源| SYS_MOD4
+
+    %% ============================================================
+    %% 图例
+    %% ============================================================
+
+    subgraph LEGEND ["📌 图例"]
+        L1["🟢 员工端功能"]
+        L2["🔵 经理端功能"]
+        L3["🔴 系统后台功能"]
+        L4["- - - 跨模块关联"]
+    end
+
+    style LEGEND fill:#fafafa,stroke:#9e9e9e,color:#424242
+    style L1 fill:#e8f5e9,stroke:#66bb6a,color:#2e7d32
+    style L2 fill:#e3f2fd,stroke:#42a5f5,color:#1565c0
+    style L3 fill:#fce4ec,stroke:#e91e63,color:#ad1457
+    style L4 fill:#fff,stroke:#999,color:#666

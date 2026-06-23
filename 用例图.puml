@@ -1,0 +1,175 @@
+@startuml 企业员工考勤与请假系统
+' ============================================================
+' 企业员工考勤与请假系统 - 用例图
+' 版本: V1.0 | 日期: 2026-06-16
+' ============================================================
+
+skinparam BackgroundColor #FEFEFE
+skinparam DefaultFontName Microsoft YaHei
+skinparam DefaultFontSize 13
+
+skinparam ActorBackgroundColor #E3F2FD
+skinparam ActorBorderColor #1565C0
+skinparam ActorFontColor #0D47A1
+skinparam ActorFontSize 14
+skinparam ActorFontStyle bold
+
+skinparam UseCaseBackgroundColor #FFF3E0
+skinparam UseCaseBorderColor #E65100
+skinparam UseCaseFontColor #BF360C
+skinparam UseCaseFontSize 13
+
+skinparam PackageBackgroundColor #F5F5F5
+skinparam PackageBorderColor #9E9E9E
+skinparam PackageFontColor #424242
+skinparam PackageFontStyle bold
+skinparam PackageFontSize 15
+
+skinparam ArrowColor #546E7A
+skinparam ArrowThickness 1.5
+
+skinparam rectangle {
+    BackgroundColor #FAFAFA
+    BorderColor #BDBDBD
+    FontColor #424242
+    FontSize 16
+    FontStyle bold
+}
+
+left to right direction
+
+' ============================
+' 角色定义
+' ============================
+
+actor "👤 普通员工" as Employee <<员工>>
+actor "👔 部门经理" as Manager <<部门经理>>
+actor "⚙️ 系统管理员" as Admin <<管理员>>
+
+' 经理是员工的泛化（经理也拥有员工的所有权限）
+Manager --|> Employee
+
+' ============================
+' 系统边界
+' ============================
+
+rectangle "企业员工考勤与请假系统" as System {
+
+    ' ========== 认证模块 ==========
+    package "🔐 用户认证" as Auth #E8EAF6 {
+        usecase "登录" as UC_Login
+        usecase "修改密码" as UC_ChangePwd
+        usecase "退出登录" as UC_Logout
+    }
+
+    ' ========== 员工模块 ==========
+    package "📋 申请管理（员工）" as EmployeeModule #E8F5E9 {
+        usecase "提交请假申请" as UC_Leave
+        usecase "提交出差申请" as UC_Trip
+        usecase "查看审批状态" as UC_ViewStatus
+        usecase "撤回/修改申请" as UC_Withdraw
+        usecase "查询请假额度" as UC_Balance
+    }
+
+    ' ========== 考勤查询模块 ==========
+    package "📅 考勤查询" as AttendanceModule #FFF8E1 {
+        usecase "查看个人考勤记录" as UC_MyAtt
+        usecase "查看考勤日历" as UC_AttCalendar
+        usecase "查看月度考勤汇总" as UC_MonthlySum
+    }
+
+    ' ========== 经理模块 ==========
+    package "✅ 审批管理（经理）" as ManagerModule #E0F7FA {
+        usecase "在线审批申请" as UC_Approve
+        usecase "批量审批" as UC_BatchApprove
+        usecase "查看团队考勤报表" as UC_TeamReport
+        usecase "导出团队报表" as UC_ExportReport
+    }
+
+    ' ========== 系统管理模块 ==========
+    package "⚙️ 系统管理" as AdminModule #FCE4EC {
+        usecase "管理员工信息" as UC_ManageUser
+        usecase "角色与权限管理" as UC_RoleMgmt
+        usecase "请假类型与额度配置" as UC_LeaveConfig
+        usecase "节假日与工作日配置" as UC_HolidayConfig
+        usecase "查看全公司考勤报表" as UC_CompanyReport
+        usecase "处理考勤异常" as UC_Exception
+        usecase "查看审计日志" as UC_AuditLog
+    }
+
+    ' ========== 系统自动模块 ==========
+    package "🕐 系统定时任务" as SystemModule #F3E5F5 {
+        usecase "自动生成日考勤记录\n（模拟打卡）" as UC_AutoAtt
+        usecase "生成月度统计报表" as UC_MonthlyReport
+        usecase "生成年度统计报表" as UC_YearlyReport
+        usecase "考勤异常检测与通知" as UC_Anomaly
+    }
+}
+
+' ============================
+' 关联关系
+' ============================
+
+' --- 认证模块 ---
+Employee  --> UC_Login
+Employee  --> UC_ChangePwd
+Employee  --> UC_Logout
+Manager   --> UC_Login
+Admin     --> UC_Login
+
+' --- 员工功能 ---
+Employee  --> UC_Leave
+Employee  --> UC_Trip
+Employee  --> UC_ViewStatus
+Employee  --> UC_Withdraw
+Employee  --> UC_Balance
+Employee  --> UC_MyAtt
+Employee  --> UC_AttCalendar
+Employee  --> UC_MonthlySum
+
+' --- 经理功能 ---
+Manager   --> UC_Approve
+Manager   --> UC_BatchApprove
+Manager   --> UC_TeamReport
+Manager   --> UC_ExportReport
+
+' --- 管理员功能 ---
+Admin     --> UC_ManageUser
+Admin     --> UC_RoleMgmt
+Admin     --> UC_LeaveConfig
+Admin     --> UC_HolidayConfig
+Admin     --> UC_CompanyReport
+Admin     --> UC_Exception
+Admin     --> UC_AuditLog
+
+' ============================
+' 用例间关系
+' ============================
+
+' UC_Approve 依赖查看申请详情
+UC_Approve      ..> UC_ViewStatus : <<include>>
+UC_BatchApprove ..> UC_Approve      : <<extend>>
+
+' 撤回后可能重新提交
+UC_Withdraw     ..> UC_Leave : <<extend>>
+UC_Withdraw     ..> UC_Trip  : <<extend>>
+
+' 报表导出依赖查看
+UC_ExportReport  ..> UC_TeamReport   : <<extend>>
+UC_CompanyReport ..> UC_MonthlySum   : <<include>>
+
+' 异常处理需要查看考勤
+UC_Exception    ..> UC_CompanyReport : <<include>>
+
+' 定时任务关联
+UC_MonthlyReport ..> UC_AutoAtt     : <<include>>
+UC_YearlyReport  ..> UC_MonthlyReport : <<include>>
+UC_Anomaly       ..> UC_AutoAtt     : <<include>>
+
+' 请假申请依赖额度校验
+UC_Leave         ..> UC_Balance     : <<include>>
+
+' 审批通过后更新考勤状态
+UC_Approve       ..> UC_AutoAtt     : <<include>>
+
+@enduml

@@ -1,0 +1,307 @@
+---
+title: 企业员工考勤与请假系统 — 数据库E-R图
+---
+erDiagram
+    %% ============================================================
+    %% 1. 部门表 departments
+    %% ============================================================
+    departments {
+        INT id PK "部门ID 自增"
+        VARCHAR name "部门名称"
+        INT parent_id FK "上级部门ID 自引用"
+        INT manager_id FK "部门负责人 users.id"
+        INT sort_order "排序序号"
+        TINYINT is_deleted "软删除标记 0正常/1删除"
+        DATETIME created_at "创建时间"
+        DATETIME updated_at "更新时间"
+    }
+
+    %% ============================================================
+    %% 2. 角色表 roles
+    %% ============================================================
+    roles {
+        INT id PK "角色ID 自增"
+        VARCHAR name UK "角色标识 admin/manager/employee/hr"
+        VARCHAR display_name "角色显示名"
+        VARCHAR description "角色描述"
+        TINYINT is_system "系统内置角色 0否/1是"
+        DATETIME created_at "创建时间"
+        DATETIME updated_at "更新时间"
+    }
+
+    %% ============================================================
+    %% 3. 用户表 users
+    %% ============================================================
+    users {
+        INT id PK "用户ID 自增"
+        VARCHAR username UK "登录用户名 唯一"
+        VARCHAR password_hash "bcrypt密码哈希"
+        VARCHAR real_name "真实姓名"
+        VARCHAR email "邮箱地址"
+        VARCHAR phone "手机号码"
+        VARCHAR employee_no UK "工号 唯一"
+        INT department_id FK "所属部门 departments.id"
+        INT role_id FK "角色ID roles.id"
+        INT manager_id FK "直属经理 users.id 自引用"
+        TINYINT status "状态 1在职/0离职/2冻结"
+        CHAR gender "性别 M男/F女"
+        DATE hire_date "入职日期"
+        DATE leave_date "离职日期"
+        DATETIME last_login_at "最后登录时间"
+        TINYINT login_attempts "连续登录失败次数"
+        DATETIME locked_until "账号锁定截止时间"
+        DATETIME password_changed_at "最后修改密码时间"
+        TINYINT is_deleted "软删除标记"
+        DATETIME created_at "创建时间"
+        DATETIME updated_at "更新时间"
+    }
+
+    %% ============================================================
+    %% 4. 请假类型配置表 leave_types
+    %% ============================================================
+    leave_types {
+        INT id PK "类型ID 自增"
+        VARCHAR name UK "类型名称 年假/病假/事假..."
+        DECIMAL default_days "年度默认额度 支持0.5天"
+        TINYINT is_enabled "是否启用 0禁用/1启用"
+        TINYINT allow_overdraft "允许超额 0否/1是"
+        TINYINT require_attachment "需要附件 0否/1是"
+        TINYINT approval_level "审批层级 1一级/2二级"
+        INT sort_order "排序序号"
+        VARCHAR description "类型说明"
+        DATETIME created_at "创建时间"
+        DATETIME updated_at "更新时间"
+    }
+
+    %% ============================================================
+    %% 5. 请假额度表 leave_balances
+    %% ============================================================
+    leave_balances {
+        INT id PK "额度ID 自增"
+        INT user_id FK "员工ID users.id"
+        INT leave_type_id FK "请假类型 leave_types.id"
+        SMALLINT year "年份 如2026"
+        DECIMAL total_days "年度总额度"
+        DECIMAL used_days "已使用天数"
+        DATETIME created_at "创建时间"
+        DATETIME updated_at "更新时间"
+    }
+
+    %% ============================================================
+    %% 6. 请假申请表 leave_requests
+    %% ============================================================
+    leave_requests {
+        INT id PK "申请ID 自增"
+        VARCHAR request_no UK "申请单号 LV-YYYYMMDD-XXXX"
+        INT user_id FK "申请人 users.id"
+        INT leave_type_id FK "请假类型 leave_types.id"
+        DATE start_date "开始日期"
+        DATE end_date "结束日期"
+        TINYINT start_period "开始时段 1上午/2下午"
+        TINYINT end_period "结束时段 1上午/2下午"
+        DECIMAL total_days "请假天数 系统计算"
+        VARCHAR reason "请假事由 最长500字"
+        VARCHAR attachment_url "附件URL 可选"
+        ENUM status "状态 pending/approved/rejected/withdrawn"
+        DATETIME submitted_at "提交时间"
+        DATETIME withdrawn_at "撤回时间"
+        DATETIME created_at "创建时间"
+        DATETIME updated_at "更新时间"
+    }
+
+    %% ============================================================
+    %% 7. 出差申请表 business_trips
+    %% ============================================================
+    business_trips {
+        INT id PK "申请ID 自增"
+        VARCHAR request_no UK "申请单号 BT-YYYYMMDD-XXXX"
+        INT user_id FK "申请人 users.id"
+        VARCHAR destination "出差目的地"
+        DATE start_date "开始日期"
+        DATE end_date "结束日期"
+        DECIMAL total_days "出差天数 系统计算"
+        VARCHAR reason "出差事由 最长500字"
+        DECIMAL estimated_cost "预计费用 元"
+        VARCHAR companions "同行人员"
+        ENUM status "状态 pending/approved/rejected/withdrawn"
+        DATETIME submitted_at "提交时间"
+        DATETIME withdrawn_at "撤回时间"
+        DATETIME created_at "创建时间"
+        DATETIME updated_at "更新时间"
+    }
+
+    %% ============================================================
+    %% 8. 审批记录表 approval_logs
+    %% ============================================================
+    approval_logs {
+        INT id PK "审批记录ID 自增"
+        ENUM request_type "申请类型 leave/business_trip"
+        INT request_id "申请ID 多态关联"
+        INT approver_id FK "审批人 users.id"
+        TINYINT approval_level "审批层级序号"
+        ENUM action "审批动作 approved/rejected"
+        VARCHAR comment "对外审批意见 最长300字"
+        VARCHAR internal_note "内部备注 仅审批方可见"
+        DATETIME created_at "审批时间"
+    }
+
+    %% ============================================================
+    %% 9. 节假日配置表 holidays
+    %% ============================================================
+    holidays {
+        INT id PK "节假日ID 自增"
+        DATE holiday_date UK "日期 唯一"
+        ENUM holiday_type "类型 holiday节假日/workday_swap调休"
+        VARCHAR description "描述 如春节/劳动节"
+        SMALLINT year "所属年份"
+        INT created_by FK "创建人 users.id"
+        DATETIME created_at "创建时间"
+        DATETIME updated_at "更新时间"
+    }
+
+    %% ============================================================
+    %% 10. 考勤记录表 attendance_records
+    %% ============================================================
+    attendance_records {
+        INT id PK "考勤记录ID 自增"
+        INT user_id FK "员工 users.id"
+        DATE attendance_date "考勤日期"
+        TIME check_in_time "上班打卡时间"
+        TIME check_out_time "下班打卡时间"
+        DECIMAL work_hours "当日工时 小时"
+        ENUM status "状态 present/late/early/late_early/leave/business_trip/absent/holiday"
+        ENUM related_type "关联类型 leave_request/business_trip/NULL"
+        INT related_request_id "关联申请ID 多态关联"
+        TINYINT is_anomaly "是否异常 0正常/1异常"
+        VARCHAR anomaly_reason "异常原因描述"
+        DATETIME created_at "创建时间"
+        DATETIME updated_at "更新时间"
+    }
+
+    %% ============================================================
+    %% 11. 考勤统计表 attendance_stats
+    %% ============================================================
+    attendance_stats {
+        INT id PK "统计ID 自增"
+        INT user_id FK "员工 users.id"
+        INT department_id FK "冗余部门ID departments.id"
+        ENUM period_type "统计周期 monthly/yearly"
+        VARCHAR period_value "周期值 YYYY-MM或YYYY"
+        DECIMAL should_attend "应出勤天数"
+        DECIMAL actual_attend "实际出勤天数"
+        INT late_count "迟到次数"
+        INT early_count "早退次数"
+        INT absent_count "缺勤天数"
+        JSON leave_details "请假明细JSON"
+        DECIMAL trip_days "出差天数"
+        DECIMAL attendance_rate "出勤率 百分比"
+        DATETIME created_at "创建时间"
+        DATETIME updated_at "更新时间"
+    }
+
+    %% ============================================================
+    %% 12. 考勤异常表 attendance_anomalies
+    %% ============================================================
+    attendance_anomalies {
+        INT id PK "异常ID 自增"
+        INT user_id FK "员工 users.id"
+        ENUM anomaly_type "异常类型 absent_consecutive/late_frequent/pending_miss/absent_suspect"
+        ENUM anomaly_level "异常等级 minor/normal/severe"
+        DATE start_date "异常开始日期"
+        DATE end_date "异常结束日期"
+        VARCHAR description "异常描述 最长500字"
+        ENUM status "处理状态 pending/confirmed/ignored"
+        INT handled_by FK "处理人 users.id"
+        DATETIME handled_at "处理时间"
+        VARCHAR handle_comment "处理意见 最长300字"
+        DATETIME created_at "创建时间"
+        DATETIME updated_at "更新时间"
+    }
+
+    %% ============================================================
+    %% 13. 通知消息表 notifications
+    %% ============================================================
+    notifications {
+        INT id PK "通知ID 自增"
+        INT user_id FK "接收人 users.id"
+        ENUM type "类型 approval_request/approval_result/anomaly_alert/system_notice"
+        VARCHAR title "通知标题"
+        VARCHAR content "通知内容 最长500字"
+        VARCHAR related_type "关联业务类型"
+        INT related_id "关联业务ID"
+        TINYINT is_read "是否已读 0未读/1已读"
+        DATETIME read_at "阅读时间"
+        DATETIME created_at "创建时间"
+    }
+
+    %% ============================================================
+    %% 14. 审计日志表 audit_logs
+    %% ============================================================
+    audit_logs {
+        BIGINT id PK "日志ID 自增"
+        INT user_id FK "操作人 users.id NULL=系统"
+        VARCHAR username "操作人用户名 冗余"
+        VARCHAR action "操作类型 user.create/leave.approve等"
+        VARCHAR target_type "操作目标类型"
+        INT target_id "操作目标ID"
+        JSON detail "操作详情 JSON格式"
+        VARCHAR ip_address "客户端IP"
+        VARCHAR user_agent "客户端UserAgent"
+        DATETIME created_at "操作时间"
+    }
+
+    %% ============================================================
+    %% 15. 系统配置表 system_configs
+    %% ============================================================
+    system_configs {
+        INT id PK "配置ID 自增"
+        VARCHAR config_key UK "配置键名"
+        TEXT config_value "配置值"
+        VARCHAR config_type "值类型 string/int/json/bool"
+        VARCHAR description "配置说明"
+        DATETIME created_at "创建时间"
+        DATETIME updated_at "更新时间"
+    }
+
+    %% ============================================================
+    %% 实体关系定义
+    %% ============================================================
+
+    %% --- 用户与组织 ---
+    departments ||--o{ users : "1:N 部门下有多名员工"
+    roles ||--o{ users : "1:N 角色分配给多名用户"
+    users ||--o{ users : "1:N 经理管理多名下属<br/>(manager_id自引用)"
+    departments ||--o{ departments : "1:N 部门树形结构<br/>(parent_id自引用)"
+
+    %% --- 请假业务 ---
+    users ||--o{ leave_requests : "1:N 员工提交多条请假申请"
+    leave_types ||--o{ leave_requests : "1:N 类型下有多次申请"
+    users ||--o{ leave_balances : "1:N 员工按年有多条额度"
+    leave_types ||--o{ leave_balances : "1:N 类型对应多条额度"
+
+    %% --- 出差业务 ---
+    users ||--o{ business_trips : "1:N 员工提交多条出差申请"
+
+    %% --- 审批业务 ---
+    leave_requests ||--o{ approval_logs : "1:N 申请经历多级审批"
+    business_trips ||--o{ approval_logs : "1:N 出差申请经历审批"
+    users ||--o{ approval_logs : "1:N 经理处理多条审批"
+
+    %% --- 考勤业务 ---
+    users ||--o{ attendance_records : "1:N 员工每天一条考勤记录"
+    leave_requests ||--o{ attendance_records : "1:N 请假关联考勤日"
+    business_trips ||--o{ attendance_records : "1:N 出差关联考勤日"
+
+    %% --- 考勤统计（预计算） ---
+    users ||--o{ attendance_stats : "1:N 员工有多条统计"
+    departments ||--o{ attendance_stats : "1:N 部门统计 冗余字段"
+
+    %% --- 异常与通知 ---
+    users ||--o{ attendance_anomalies : "1:N 员工有多条异常记录"
+    users ||--o{ notifications : "1:N 员工收到多条通知"
+
+    %% --- 审计 ---
+    users ||--o{ audit_logs : "1:N 用户产生多条审计日志"
+
+    %% --- 节假日（独立配置） ---
+    users ||--o{ holidays : "1:N 管理员创建节假日"

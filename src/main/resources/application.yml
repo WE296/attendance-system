@@ -1,0 +1,102 @@
+# ============================================================
+# 企业员工考勤与请假系统 — 应用配置文件
+# ============================================================
+server:
+  port: 8080
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+    context-path: /api
+
+spring:
+  application:
+    name: attendance-system
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    serialization:
+      write-dates-as-timestamps: false
+    default-property-inclusion: non_null
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 5MB
+      max-request-size: 10MB
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/attendance_system?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: Wzh10112004
+    hikari:
+      pool-name: AttendanceHikariPool
+      minimum-idle: 5
+      maximum-pool-size: 20
+      idle-timeout: 300000
+      max-lifetime: 600000
+      connection-timeout: 30000
+      connection-test-query: SELECT 1
+      validation-timeout: 5000
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.example.attendance.entity
+  configuration:
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+    map-underscore-to-camel-case: true
+    cache-enabled: false
+    lazy-loading-enabled: true
+    jdbc-type-for-null: 'NULL'
+    default-statement-timeout: 30
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: isDeleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+logging:
+  level:
+    root: INFO
+    com.example.attendance: DEBUG
+    org.mybatis: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%logger{36}:%line] - %msg%n"
+  file:
+    path: ./logs
+
+jwt:
+  secret: aXRoYW5rVGhpc0lzQVZlcnlTZWNyZXRLZXlGb3JBdHRlbmRhbmNlU3lzdGVtUGxlYXNlQ2hhbmdlSW5Qcm9k
+  expiration: 28800
+  issuer: attendance-system
+  token-prefix: "Bearer "
+
+attendance:
+  work-time:
+    start: "09:00"
+    end: "18:00"
+  security:
+    max-login-attempts: 5
+    lock-minutes: 30
+    session-timeout-hours: 8
+  anomaly:
+    absent-consecutive-days: 3
+    late-monthly-max: 5
+  cron:
+    daily-attendance: "0 5 0 * * ?"
+    monthly-report: "0 0 1 1 * ?"
+    yearly-report: "0 0 2 1 1 ?"
+    anomaly-detection: "0 0 19 * * ?"
+
+springdoc:
+  swagger-ui:
+    path: /doc.html
+    tags-sorter: alpha
+    operations-sorter: method
+  api-docs:
+    path: /v3/api-docs
+  info:
+    title: 企业员工考勤与请假系统 API
+    version: 1.0.0
+    description: 企业员工考勤与请假系统 RESTful API 文档

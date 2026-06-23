@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>企业员工考勤与请假系统 · 项目汇报</title>
+<link rel="stylesheet" href="../../assets/fonts.css">
+<link rel="stylesheet" href="../../assets/base.css">
+<link rel="stylesheet" href="../../assets/animations/animations.css">
+<!-- academic-paper 主题 -->
+<link rel="stylesheet" id="theme-link" href="../../assets/themes/academic-paper.css">
+<style>
+  /* deck-scoped overrides */
+  .tpl-attendance-deck .kicker{font-family:var(--font-mono,monospace);font-size:13px;color:var(--text-3);text-transform:uppercase;letter-spacing:.08em}
+  .tpl-attendance-deck .divider-accent{background:var(--text-1);height:2px;width:100%}
+  .tpl-attendance-deck .num-big{font-size:56px;font-weight:800;color:var(--accent);line-height:1}
+  .tpl-attendance-deck .stat-box{text-align:center;padding:20px 12px}
+  .tpl-attendance-deck .stat-box .val{font-size:36px;font-weight:700;color:var(--text-1)}
+  .tpl-attendance-deck .stat-box .lbl{font-size:13px;color:var(--text-3);margin-top:4px}
+  .tpl-attendance-deck .flow-step{display:flex;align-items:center;gap:8px;padding:10px 0}
+  .tpl-attendance-deck .flow-step .dot{width:28px;height:28px;border-radius:0;background:var(--text-1);color:var(--bg);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+  .tpl-attendance-deck .flow-step .desc{font-size:14px;color:var(--text-2)}
+  .tpl-attendance-deck .arch-box{border:1px solid var(--border);padding:16px;text-align:center;background:var(--surface-2)}
+  .tpl-attendance-deck .arch-box h4{font-size:14px;margin:0 0 4px;color:var(--text-1)}
+  .tpl-attendance-deck .arch-box p{font-size:12px;color:var(--text-3);margin:0}
+</style>
+</head>
+<body class="tpl-attendance-deck">
+<div class="deck">
+
+  <!-- ===== Slide 1: Cover ===== -->
+  <section class="slide center tc" data-title="Cover">
+    <div style="max-width:720px;margin:0 auto">
+      <p class="kicker">毕业设计项目汇报 · 2026-06</p>
+      <h1 class="h1 anim-fade-up" data-anim="fade-up" style="font-size:40px;line-height:1.3">
+        企业员工考勤与请假系统的<br>设计与实现
+      </h1>
+      <p class="lede mt-m" style="font-size:18px;color:var(--text-2)">
+        基于 Spring Boot + Vue.js 的中小企业考勤管理数字化解决方案
+      </p>
+      <div class="divider-accent mt-l" style="width:120px;margin:24px auto"></div>
+      <div class="stack mt-l" style="color:var(--text-3);font-size:14px;gap:4px">
+        <span><b>技术栈</b>：Spring Boot 3.4 · MyBatis-Plus 3.5.8 · Vue.js 3 · MySQL 8.0</span>
+        <span><b>规模</b>：15 张数据表 · 8 个 Controller · 12 个前端页面 · 29 个测试用例</span>
+      </div>
+      <div class="deck-footer"><span>#attendance #spring-boot #vue #mysql</span><span class="slide-number" data-current="1" data-total="13"></span></div>
+    </div>
+  </section>
+
+  <!-- ===== Slide 2: Agenda ===== -->
+  <section class="slide" data-title="Agenda">
+    <p class="kicker">agenda</p>
+    <h2 class="h2">汇报提纲</h2>
+    <div class="stack mt-l">
+      <div class="agenda-row"><span class="num">01</span><span class="t">项目背景与痛点分析</span><span class="d">~2min</span></div>
+      <div class="agenda-row"><span class="num">02</span><span class="t">技术选型与系统架构</span><span class="d">~2min</span></div>
+      <div class="agenda-row"><span class="num">03</span><span class="t">数据库设计（15 表 ER 模型）</span><span class="d">~2min</span></div>
+      <div class="agenda-row"><span class="num">04</span><span class="t">核心功能演示 — 请假审批全流程</span><span class="d">~3min</span></div>
+      <div class="agenda-row"><span class="num">05</span><span class="t">考勤打卡与自动报表</span><span class="d">~2min</span></div>
+      <div class="agenda-row"><span class="num">06</span><span class="t">测试策略与质量保障</span><span class="d">~1min</span></div>
+      <div class="agenda-row"><span class="num">07</span><span class="t">总结与展望</span><span class="d">~1min</span></div>
+    </div>
+  </section>
+
+  <!-- ===== Slide 3: Background ===== -->
+  <section class="slide" data-title="Background">
+    <p class="kicker">// background</p>
+    <h2 class="h2">中小企业考勤管理的三大痛点</h2>
+    <div class="grid g3 mt-l">
+      <div class="card card-accent">
+        <div class="num-big" style="font-size:40px">01</div>
+        <h4>流程不透明</h4>
+        <p class="dim">请假靠微信私聊，员工不知审批进度；纸质单据流转慢，异地办公无法处理。</p>
+        <span class="tag mt-s">❌ 信息孤岛</span>
+      </div>
+      <div class="card card-accent">
+        <div class="num-big" style="font-size:40px">02</div>
+        <h4>审批效率低</h4>
+        <p class="dim">经理出差/休假导致审批积压；无批量审批能力，重复操作耗时；驳回无记录可追溯。</p>
+        <span class="tag mt-s" style="color:var(--warn)">⏱ 平均 2-3 天</span>
+      </div>
+      <div class="card card-accent">
+        <div class="num-big" style="font-size:40px">03</div>
+        <h4>统计纯手工</h4>
+        <p class="dim">HR 每月手工汇总 Excel，耗时 2-3 天；考勤、请假、出差数据分散，交叉比对易出错。</p>
+        <span class="tag mt-s" style="color:var(--bad)">❌ 出错率 ~15%</span>
+      </div>
+    </div>
+    <p class="lede mt-l" style="font-size:14px;text-align:center;color:var(--text-3)">
+      目标：打造一套轻量级、全流程闭环的考勤管理系统，让 100-2000 人规模的中小企业用得起、用得好。
+    </p>
+  </section>
+
+  <!-- ===== Slide 4: Tech Stack ===== -->
+  <section class="slide" data-title="Tech Stack">
+    <p class="kicker">pom.xml + package.json</p>
+    <h2 class="h2">技术选型</h2>
+    <div class="grid g2 mt-l" style="align-items:start">
+      <div>
+        <h4 style="color:var(--accent)">后端</h4>
+        <div class="stack mt-s" style="gap:6px">
+          <span class="tag">Spring Boot 3.4.6</span>
+          <span class="tag">MyBatis-Plus 3.5.8</span>
+          <span class="tag">MySQL 8.0 + HikariCP</span>
+          <span class="tag">JWT (jjwt 0.12.6)</span>
+          <span class="tag">Spring Security Crypto (bcrypt)</span>
+          <span class="tag">Knife4j / Swagger 3</span>
+          <span class="tag">EasyExcel 3.3.4</span>
+          <span class="tag">Hutool 5.8</span>
+        </div>
+      </div>
+      <div>
+        <h4 style="color:var(--accent)">前端</h4>
+        <div class="stack mt-s" style="gap:6px">
+          <span class="tag">Vue.js 3 (Composition API)</span>
+          <span class="tag">Vue Router 4</span>
+          <span class="tag">Element Plus 2.9</span>
+          <span class="tag">Axios 1.7</span>
+          <span class="tag">Vite 6 (dev server + proxy)</span>
+        </div>
+        <h4 style="color:var(--accent);margin-top:16px">测试与工具</h4>
+        <div class="stack mt-s" style="gap:6px">
+          <span class="tag">JUnit 5 + Mockito 5 + AssertJ</span>
+          <span class="tag">JDK 21</span>
+          <span class="tag">IntelliJ IDEA 2026</span>
+        </div>
+      </div>
+    </div>
+    <div class="divider-accent mt-l" style="width:100%"></div>
+    <p class="lede mt-m" style="text-align:center;font-size:14px">
+      <b>架构模式</b>：B/S 前后端分离 · RESTful API · JWT 无状态认证 · RBAC 四角色权限
+    </p>
+  </section>
+
+  <!-- ===== Slide 5: System Architecture ===== -->
+  <section class="slide" data-title="Architecture">
+    <p class="kicker">mvn dependency:tree</p>
+    <h2 class="h2">系统三层架构</h2>
+    <div class="grid g3 mt-l" style="gap:16px">
+      <div class="arch-box">
+        <h4>表现层 Presentation</h4>
+        <p>Vue 3 SPA + Element Plus<br>Vite Dev Server :3000<br>Axios → /api proxy → :8080</p>
+      </div>
+      <div class="arch-box">
+        <h4>业务层 Business</h4>
+        <p>Spring Boot 3.4 REST API<br>8 Controllers · 9 Services<br>JWT AuthInterceptor<br>@Transactional · AOP Audit</p>
+      </div>
+      <div class="arch-box">
+        <h4>数据层 Data</h4>
+        <p>MyBatis-Plus CustomBaseMapper<br>HikariCP 连接池(5-20)<br>MySQL 8.0 utf8mb4<br>15 tables · 2 views</p>
+      </div>
+    </div>
+    <div class="card mt-l" style="padding:16px;text-align:center">
+      <p style="font-size:13px;color:var(--text-2);margin:0;font-family:var(--font-mono,monospace)">
+        Browser → Vite(:3000) → [/api] → Spring Boot(:8080) → HikariCP → MySQL(:3306)
+      </p>
+    </div>
+  </section>
+
+  <!-- ===== Slide 6: Database Design ===== -->
+  <section class="slide" data-title="Database">
+    <p class="kicker">mysql> SHOW TABLES;</p>
+    <h2 class="h2">数据库设计 — 15 张核心表</h2>
+    <div class="grid g2 mt-m" style="align-items:start;gap:20px">
+      <div>
+        <h4 style="color:var(--accent)">组织与用户 (3)</h4>
+        <div class="stack" style="gap:3px">
+          <span class="tag">departments</span><span class="tag">roles</span><span class="tag">users</span>
+        </div>
+        <h4 style="color:var(--accent);margin-top:12px">请假业务 (3)</h4>
+        <div class="stack" style="gap:3px">
+          <span class="tag">leave_types</span><span class="tag">leave_balances</span><span class="tag">leave_requests</span>
+        </div>
+        <h4 style="color:var(--accent);margin-top:12px">出差与审批 (2)</h4>
+        <div class="stack" style="gap:3px">
+          <span class="tag">business_trips</span><span class="tag">approval_logs</span>
+        </div>
+        <h4 style="color:var(--accent);margin-top:12px">考勤 (3)</h4>
+        <div class="stack" style="gap:3px">
+          <span class="tag">attendance_records</span><span class="tag">attendance_stats</span><span class="tag">attendance_anomalies</span>
+        </div>
+      </div>
+      <div>
+        <h4 style="color:var(--accent)">配置 (2)</h4>
+        <div class="stack" style="gap:3px">
+          <span class="tag">holidays</span><span class="tag">system_configs</span>
+        </div>
+        <h4 style="color:var(--accent);margin-top:12px">辅助 (2)</h4>
+        <div class="stack" style="gap:3px">
+          <span class="tag">notifications</span><span class="tag">audit_logs</span>
+        </div>
+      </div>
+    </div>
+    <div class="card card-accent mt-m" style="padding:14px">
+      <p style="font-size:13px;margin:0"><b>设计要点</b>：软删除 (is_deleted) · 预计算统计表以空间换时间 · 多态关联 (approval_logs + attendance_records) · 审计日志独立存储 · 联合唯一约束 (user+date, user+type+year)</p>
+    </div>
+  </section>
+
+  <!-- ===== Slide 7: Leave Request Flow ===== -->
+  <section class="slide" data-title="Leave Flow">
+    <p class="kicker">POST /api/leaves</p>
+    <h2 class="h2">核心流程 — 请假提交（7 步校验链）</h2>
+    <div class="terminal mt-m">
+      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>LeaveRequestServiceImpl.submit()</span></div>
+<pre><span class="cmt">// 员工提交请假 → 自动额度校验 → 冲突检测 → 通知经理</span>
+<span class="fn">submit</span>(LeaveRequestDTO dto, Long userId) {
+    <span class="num">1.</span> leaveType = leaveTypeMapper.<span class="fn">selectById</span>(dto.leaveTypeId);
+        <span class="kw">if</span> (type == null || !enabled) → <span class="str">"类型无效"</span>
+    <span class="num">2.</span> <span class="fn">validateDates</span>(start, end);
+        <span class="kw">if</span> (end &lt; start) → <span class="str">"结束日期不能早于开始日期"</span>
+        <span class="kw">if</span> (start &lt; today) → <span class="str">"开始日期不能早于今天"</span>
+    <span class="num">3.</span> totalDays = <span class="fn">calcDays</span>(start, end, period); <span class="cmt">// 全天/半天</span>
+    <span class="num">4.</span> <span class="fn">checkConflict</span>(userId, start, end);   <span class="cmt">// 日期重叠检测</span>
+    <span class="num">5.</span> <span class="fn">checkBalance</span>(userId, typeId, days);
+        <span class="kw">if</span> (remaining &lt; days) → <span class="str">"额度不足"</span>
+        <span class="kw">if</span> (balance == null) → <span class="fn">initBalance</span>()    <span class="cmt">// 首次自动初始化</span>
+    <span class="num">6.</span> requestNo = <span class="fn">generateRequestNo</span>(<span class="str">"LV"</span>); <span class="cmt">// LV-YYYYMMDD-XXXX</span>
+    <span class="num">7.</span> <span class="fn">insert</span>(entity) + <span class="fn">sendNotification</span>(manager);
+}</pre>
+    </div>
+  </section>
+
+  <!-- ===== Slide 8: Approval Flow ===== -->
+  <section class="slide" data-title="Approval Flow">
+    <p class="kicker">POST /api/approvals</p>
+    <h2 class="h2">审批流转 — 通过/驳回 + 自动扣额度</h2>
+    <div class="grid g2 mt-l" style="align-items:start">
+      <div class="card">
+        <h4 style="color:var(--good)">✅ 审批通过</h4>
+        <div class="flow-step"><span class="dot">1</span><span class="desc">校验申请状态 = pending</span></div>
+        <div class="flow-step"><span class="dot">2</span><span class="desc">更新状态 → approved</span></div>
+        <div class="flow-step"><span class="dot">3</span><span class="desc">额度扣除 usedDays += totalDays</span></div>
+        <div class="flow-step"><span class="dot">4</span><span class="desc">写入 approval_logs 表</span></div>
+        <div class="flow-step"><span class="dot">5</span><span class="desc">发送审批结果通知</span></div>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--bad)">❌ 审批驳回</h4>
+        <div class="flow-step"><span class="dot">1</span><span class="desc">校验申请状态 = pending</span></div>
+        <div class="flow-step"><span class="dot">2</span><span class="desc">校验驳回意见必填</span></div>
+        <div class="flow-step"><span class="dot">3</span><span class="desc">更新状态 → rejected</span></div>
+        <div class="flow-step"><span class="dot">4</span><span class="desc">不扣额度，跳过额度更新</span></div>
+        <div class="flow-step"><span class="dot">5</span><span class="desc">发送驳回通知（含意见）</span></div>
+      </div>
+    </div>
+    <p class="lede mt-m" style="font-size:14px;text-align:center;color:var(--text-3)">
+      支持 <b>批量审批</b>：多选 → 统一意见 → 逐条处理 → 汇总结果 (成功/N 失败/N)
+    </p>
+  </section>
+
+  <!-- ===== Slide 9: Attendance ===== -->
+  <section class="slide" data-title="Attendance">
+    <p class="kicker">POST /api/attendances/clock</p>
+    <h2 class="h2">考勤打卡 — 手动 + 自动双模式</h2>
+    <div class="grid g2 mt-l" style="align-items:start">
+      <div class="card card-accent">
+        <h4>👆 手动打卡</h4>
+        <div class="flow-step"><span class="dot">1</span><span class="desc">员工点"上班打卡"</span></div>
+        <div class="flow-step"><span class="dot">2</span><span class="desc">查今日记录 → 无则创建签到</span></div>
+        <div class="flow-step"><span class="dot">3</span><span class="desc">有记录无签退 → 写入签退时间</span></div>
+        <div class="flow-step"><span class="dot">4</span><span class="desc">计算工时 + 判定迟到/早退</span></div>
+        <p class="dim mt-s" style="font-size:12px">迟于 09:00 = 迟到 · 早于 18:00 = 早退</p>
+      </div>
+      <div class="card card-accent">
+        <h4>⏰ 定时自动生成</h4>
+        <div class="flow-step"><span class="dot">1</span><span class="desc">每日 00:05 @Scheduled 触发</span></div>
+        <div class="flow-step"><span class="dot">2</span><span class="desc">检查节假日/周末 → 跳过</span></div>
+        <div class="flow-step"><span class="dot">3</span><span class="desc">遍历在职用户 → 模拟打卡</span></div>
+        <div class="flow-step"><span class="dot">4</span><span class="desc">关联当日请假/出差 → 标状态</span></div>
+        <p class="dim mt-s" style="font-size:12px">月报(每月1日) · 年报(每年1/1) · 异常检测(每日19:00)</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Slide 10: Frontend Pages ===== -->
+  <section class="slide" data-title="Frontend">
+    <p class="kicker">vue-router</p>
+    <h2 class="h2">前端页面总览 — 12 个视图</h2>
+    <div class="grid g4 mt-l" style="gap:12px">
+      <div class="card" style="text-align:center"><span style="font-size:28px">🔐</span><p style="font-size:13px;margin:4px 0 0"><b>Login</b><br>用户名/工号登录</p></div>
+      <div class="card" style="text-align:center"><span style="font-size:28px">📊</span><p style="font-size:13px;margin:4px 0 0"><b>Dashboard</b><br>仪表盘+打卡</p></div>
+      <div class="card" style="text-align:center"><span style="font-size:28px">📝</span><p style="font-size:13px;margin:4px 0 0"><b>LeaveForm</b><br>请假申请</p></div>
+      <div class="card" style="text-align:center"><span style="font-size:28px">✈️</span><p style="font-size:13px;margin:4px 0 0"><b>TripForm</b><br>出差申请</p></div>
+      <div class="card" style="text-align:center"><span style="font-size:28px">📋</span><p style="font-size:13px;margin:4px 0 0"><b>LeaveList</b><br>申请记录</p></div>
+      <div class="card" style="text-align:center"><span style="font-size:28px">✅</span><p style="font-size:13px;margin:4px 0 0"><b>Approval</b><br>审批管理</p></div>
+      <div class="card" style="text-align:center"><span style="font-size:28px">📅</span><p style="font-size:13px;margin:4px 0 0"><b>Calendar</b><br>考勤日历</p></div>
+      <div class="card" style="text-align:center"><span style="font-size:28px">👥</span><p style="font-size:13px;margin:4px 0 0"><b>TeamView</b><br>团队考勤</p></div>
+      <div class="card" style="text-align:center"><span style="font-size:28px">👤</span><p style="font-size:13px;margin:4px 0 0"><b>UserMgmt</b><br>用户管理</p></div>
+      <div class="card" style="text-align:center"><span style="font-size:28px">⚙️</span><p style="font-size:13px;margin:4px 0 0"><b>Config</b><br>系统配置</p></div>
+      <div class="card" style="text-align:center"><span style="font-size:28px">📊</span><p style="font-size:13px;margin:4px 0 0"><b>Reports</b><br>公司报表</p></div>
+      <div class="card" style="text-align:center"><span style="font-size:28px">🔔</span><p style="font-size:13px;margin:4px 0 0"><b>Notif</b><br>消息通知</p></div>
+    </div>
+  </section>
+
+  <!-- ===== Slide 11: Testing ===== -->
+  <section class="slide" data-title="Testing">
+    <p class="kicker">mvn test</p>
+    <h2 class="h2">测试策略与质量指标</h2>
+    <div class="grid g3 mt-l">
+      <div class="stat-box"><div class="val">29</div><div class="lbl">测试用例总数<br>(JUnit 5 + Mockito)</div></div>
+      <div class="stat-box"><div class="val">4</div><div class="lbl">测试类<br>(Auth / Leave / Approval)</div></div>
+      <div class="stat-box"><div class="val">100%</div><div class="lbl">核心流程<br>测试覆盖率</div></div>
+    </div>
+    <div class="card mt-l" style="padding:16px">
+      <h4 style="color:var(--accent)">测试覆盖矩阵</h4>
+      <div class="stack mt-s" style="gap:4px">
+        <span class="tag">✅ 正常提交（多天/当天/附件）</span>
+        <span class="tag">❌ 类型无效/禁用</span>
+        <span class="tag">❌ 日期倒挂/早于今天/冲突</span>
+        <span class="tag">❌ 额度不足/初次初始化</span>
+        <span class="tag">✅ 审批通过(扣额度)/驳回(不扣)</span>
+        <span class="tag">❌ 重复审批/缺意见/无效动作</span>
+        <span class="tag">✅ 批量审批汇总</span>
+        <span class="tag">🔀 500字事由/跨月/同一天边界</span>
+        <span class="tag">🔍 ArgumentCaptor 字段级断言</span>
+        <span class="tag">📐 inOrder 调用顺序验证</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Slide 12: Summary ===== -->
+  <section class="slide" data-title="Summary">
+    <p class="kicker">// takeaways</p>
+    <h2 class="h2">总结与展望</h2>
+    <div class="grid g3 mt-l">
+      <div class="card card-accent">
+        <h4>🏗 技术实践</h4>
+        <p class="dim">Spring Boot 3.4 + Vue 3 前后端分离，15 表 ER 设计，JWT + RBAC 安全体系，AOP 审计日志无侵入。</p>
+      </div>
+      <div class="card card-accent">
+        <h4>🎯 功能闭环</h4>
+        <p class="dim">22 项功能点覆盖"申请→审批→考勤→报表"全流程，额度实时计算，冲突自动检测，通知站内触达。</p>
+      </div>
+      <div class="card card-accent">
+        <h4>✅ 质量保障</h4>
+        <p class="dim">29 个 JUnit 5 测试用例，Mockito 隔离 Mapper，AssertJ 流畅断言，黑盒+白盒双重验证。</p>
+      </div>
+    </div>
+    <div class="divider-accent mt-l"></div>
+    <h4 style="color:var(--accent);margin-top:16px">未来规划</h4>
+    <div class="stack mt-s" style="gap:4px">
+      <span class="tag">V1.1 · 考勤设备对接 (ZKTeco Webhook)</span>
+      <span class="tag">V1.2 · 二级审批链 + 加班管理</span>
+      <span class="tag">V2.0 · 移动端 PWA + LDAP 集成 + 开放 API</span>
+    </div>
+  </section>
+
+  <!-- ===== Slide 13: Q&A ===== -->
+  <section class="slide center tc" data-title="Q and A">
+    <div>
+      <div style="font-size:100px;color:var(--accent);font-weight:800;letter-spacing:-.04em">?</div>
+      <h2 class="h2">感谢聆听 · 欢迎提问</h2>
+      <div class="divider-accent" style="width:80px;margin:20px auto"></div>
+      <div class="stack" style="align-items:center;gap:8px;font-size:14px;color:var(--text-2)">
+        <span><b>技术栈</b>：Spring Boot · MyBatis-Plus · Vue.js 3 · MySQL</span>
+        <span><b>代码量</b>：95 个 Java 文件 · 22 个 Vue 文件 · 4 个测试类</span>
+        <span><b>数据表</b>：15 张 · <b>API 数量</b>：40+ · <b>测试用例</b>：29</span>
+      </div>
+    </div>
+  </section>
+
+</div>
+<script src="../../assets/runtime.js"></script>
+</body></html>
